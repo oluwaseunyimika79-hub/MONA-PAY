@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MONAPAY — Your Money. Your Future.</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind Config for Custom Gold & Dark Themes -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        monaGold: {
+                            300: '#FDE047',
+                            400: '#FACC15',
+                            500: '#EAB308',
+                            600: '#CA8A04',
+                            700: '#A16207',
+                        },
+                        monaDark: {
+                            bg: '#0B0F17',
+                            card: '#161B26',
+                            border: '#232A3B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #printable-receipt,
+            #printable-receipt * {
+                visibility: visible;
+            }
+
+            #printable-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 dark:bg-monaDark-bg dark:text-slate-100 transition-colors duration-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useCallback } = React;
+
+        // ==========================================
+        // CONSTANTS & MOCK DATA
+        // ==========================================
+        const INITIAL_ACCOUNTS = [
+            { id: '1', name: "John O. Doe", email: "john@monapay.ng", phone: "+234 801 234 5678", accountNumber: "8012345678", pin: "1234", balance: 250000.00, points: 12450, tier: "Gold", frozen: false, roundUp: true },
+            { id: '2', name: "Sarah A. Okoro", email: "sarah@monapay.ng", phone: "+234 809 876 5432", accountNumber: "8098765432", pin: "4321", balance: 1420000.50, points: 45800, tier: "Platinum", frozen: false, roundUp: false }
+        ];
+
+        const INITIAL_TRANSACTIONS = [
+            { id: "MP-TX-98401", type: "Transfer Out", amount: 25000, recipient: "Jane Smith (Kuda Bank)", date: "2026-08-23", time: "14:30", category: "Transfers", status: "Successful", fee: 50 },
+            { id: "MP-TX-98402", type: "Electricity", amount: 10000, recipient: "Ikeja Electric (1029384756)", date: "2026-08-22", time: "09:15", category: "Electricity", status: "Successful", fee: 100 },
+            { id: "MP-TX-98403", type: "Airtime", amount: 2000, recipient: "+234 801 234 5678 (MTN)", date: "2026-08-21", time: "18:44", category: "Airtime", status: "Successful", fee: 0 },
+            { id: "MP-TX-98404", type: "Deposit", amount: 150000, recipient: "Wallet Top-up (GTBank)", date: "2026-08-20", time: "11:02", category: "Deposits", status: "Successful", fee: 0 },
+        ];
+
+        const SAVINGS_GOALS = [
+            { id: 1, title: "MacBook Pro M3", target: 1200000, saved: 850000, date: "2026-12-31" },
+            { id: 2, title: "Emergency Fund", target: 500000, saved: 320000, date: "2026-10-15" }
+        ];
+
+        const NAV_ITEMS = [
+            { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
+            { id: 'airtime', label: 'Airtime Server', icon: '📡' },
+            { id: 'savings', label: 'MONA Save', icon: '💰' },
+            { id: 'transactions', label: 'Transactions', icon: '🧾' },
+            { id: 'profile', label: 'Account Profile', icon: '👤' },
+        ];
+
+        const MOBILE_NAV_ITEMS = [
+            { id: 'dashboard', label: 'Home', icon: '🏠' },
+            { id: 'airtime', label: 'Airtime', icon: '📡' },
+            { id: 'savings', label: 'Save', icon: '💰' },
+            { id: 'transactions', label: 'History', icon: '🧾' },
+            { id: 'profile', label: 'Profile', icon: '👤' },
+        ];
+
+        // ==========================================
+        // SUB-COMPONENTS
+        // ==========================================
+        const LandingPage = ({ onEnterApp }) => (
+            <div className="min-h-screen flex flex-col justify-between p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-black text-white">
+                <div className="max-w-4xl mx-auto w-full pt-12 text-center space-y-8 my-auto">
+                    <div className="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-monaGold-500/10 border-2 border-monaGold-500 text-monaGold-400 font-black text-5xl shadow-2xl shadow-monaGold-500/20 active:scale-95 transition-transform">
+                        M
+                    </div>
+
+                    <div className="space-y-3">
+                        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-white">
+                            MONAPAY
+                        </h1>
+                        <p className="text-lg md:text-2xl font-semibold text-monaGold-400 tracking-wider">
+                            Your Money. Your Future.
+                        </p>
+                    </div>
+
+                    <p className="text-slate-400 max-w-md mx-auto text-sm leading-relaxed">
+                        Experience next-generation financial control, instant transfers, and automated high-yield savings designed for modern growth.
+                    </p>
+
+                    <div className="pt-6">
+                        <button
+                            onClick={onEnterApp}
+                            className="bg-gradient-to-r from-monaGold-500 to-monaGold-600 hover:from-monaGold-400 hover:to-monaGold-500 text-slate-950 font-extrabold text-lg px-10 py-4 rounded-2xl shadow-xl hover:shadow-monaGold-500/30 transform hover:-translate-y-1 active:translate-y-0 transition-all duration-200"
+                        >
+                            Save With Us 💰
+                        </button>
+                    </div>
+                </div>
+
+                <div className="text-center text-xs text-slate-500 py-4 border-t border-slate-800">
+                    © 2026 MONAPAY Fintech Engine • Secure Financial Infrastructure
+                </div>
+            </div>
+        );
+
+        const Sidebar = ({ activeTab, setActiveTab, darkMode, setDarkMode, onLogout, onHomeClick }) => (
+            <aside className="hidden md:flex flex-col w-64 border-r border-slate-200 dark:border-monaDark-border bg-white dark:bg-monaDark-card p-4 h-screen sticky top-0 justify-between">
+                <div className="space-y-6">
+                    <button onClick={onHomeClick} className="flex items-center gap-3 px-2 text-left w-full hover:opacity-80 transition">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-monaGold-600 to-monaGold-400 flex items-center justify-center font-black text-slate-950 text-xl shadow">
+                            M
+                        </div>
+                        <div>
+                            <h1 className="font-extrabold text-lg tracking-wider text-slate-900 dark:text-white">MONAPAY</h1>
+                            <p className="text-[10px] text-monaGold-600 dark:text-monaGold-400 font-semibold tracking-widest uppercase">Your Money. Your Future.</p>
+                        </div>
+                    </button>
+
+                    <nav className="space-y-1 text-sm">
+                        {NAV_ITEMS.map(item => (
+                            <button
+                                key={item.id}
+                                onClick={() => setActiveTab(item.id)}
+                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition font-medium active:scale-98 ${activeTab === item.id ? 'bg-monaGold-500/10 text-monaGold-600 dark:text-monaGold-400 font-bold' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                            >
+                                <span>{item.icon}</span>
+                                <span>{item.label}</span>
+                            </button>
+                        ))}
+                    </nav>
+                </div>
+
+                <div className="border-t border-slate-200 dark:border-monaDark-border pt-4 space-y-2">
+                    <div className="flex items-center justify-between px-2">
+                        <span className="text-xs text-slate-500">Theme</span>
+                        <button onClick={() => setDarkMode(!darkMode)} className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                            {darkMode ? '🌙 Dark' : '☀️ Light'}
+                        </button>
+                    </div>
+                    <button onClick={onLogout} className="w-full flex items-center gap-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 px-3 py-2 rounded-lg text-sm font-semibold transition active:scale-95">
+                        <span>🚪</span>
+                        <span>Log Out</span>
+                    </button>
+                </div>
+            </aside>
+        );
+
+        const MobileHeader = ({ darkMode, setDarkMode, currentUser, setActiveTab, onHomeClick }) => (
+            <header className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-monaDark-border md:hidden">
+                <button onClick={onHomeClick} className="flex items-center gap-2 text-left">
+                    <div className="w-8 h-8 rounded-lg bg-monaGold-500 flex items-center justify-center font-bold text-slate-950 text-sm">M</div>
+                    <span className="font-extrabold text-slate-900 dark:text-white tracking-wider">MONAPAY</span>
+                </button>
+                <div className="flex items-center gap-2">
+                    <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs">
+                        {darkMode ? '🌙' : '☀️'}
+                    </button>
+                    <button onClick={() => setActiveTab('profile')} className="w-8 h-8 rounded-full bg-monaGold-500/20 border border-monaGold-500 text-monaGold-500 font-bold text-xs flex items-center justify-center">
+                        {currentUser.name.charAt(0)}
+                    </button>
+                </div>
+            </header>
+        );
+
+        const MobileBottomNav = ({ activeTab, setActiveTab }) => (
+            <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-monaDark-card border-t border-slate-200 dark:border-monaDark-border flex justify-around p-2 z-40">
+                {MOBILE_NAV_ITEMS.map(item => (
+                    <button
+                        key={item.id}
+                        onClick={() => setActiveTab(item.id)}
+                        className={`flex flex-col items-center p-1 text-[10px] font-medium active:scale-90 transition-transform ${activeTab === item.id ? 'text-monaGold-600 dark:text-monaGold-400 font-bold' : 'text-slate-500'}`}
+                    >
+                        <span className="text-lg">{item.icon}</span>
+                        <span>{item.label}</span>
+                    </button>
+                ))}
+            </nav>
+        );
+
+        const QuickActionsGrid = ({ setActiveTab }) => {
+            const actions = [
+                { label: "Airtime Server", icon: "📡", action: () => setActiveTab('airtime') },
+                { label: "Save", icon: "💰", action: () => setActiveTab('savings') },
+                { label: "Transactions", icon: "🧾", action: () => setActiveTab('transactions') },
+                { label: "Profile", icon: "👤", action: () => setActiveTab('profile') },
+            ];
+
+            return (
+                <div>
+                    <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">Core Banking Services</h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {actions.map((btn, idx) => (
+                            <button
+                                key={idx}
+                                onClick={btn.action}
+                                className="flex flex-col items-center justify-center p-4 rounded-xl bg-white dark:bg-monaDark-card border border-slate-200 dark:border-monaDark-border hover:border-monaGold-500/50 hover:shadow-md active:scale-95 transition group"
+                            >
+                                <span className="text-3xl mb-2 group-hover:scale-110 transition">{btn.icon}</span>
+                                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{btn.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const AirtimeServerView = ({ currentUser }) => {
+            const [network, setNetwork] = useState('MTN');
+            const [phone, setPhone] = useState(currentUser.phone);
+            const [amount, setAmount] = useState('');
+            const [status, setStatus] = useState('');
+
+            const handleRecharge = (e) => {
+                e.preventDefault();
+                setStatus('Processing with Airtime Server...');
+                setTimeout(() => {
+                    setStatus(`Successfully recharged ₦${amount} to ${phone} via ${network} Server!`);
+                    setAmount('');
+                }, 1200);
+            };
+
+            return (
+                <div className="space-y-6 max-w-xl mx-auto">
+                    <div className="bg-white dark:bg-monaDark-card border border-slate-200 dark:border-monaDark-border rounded-2xl p-6 shadow-sm space-y-6">
+                        <div className="flex items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+                            {/* Airtime Server Logo */}
+                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400 via-amber-500 to-amber-600 flex items-center justify-center shadow-lg text-slate-950 font-black text-2xl">
+                                📡
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Airtime Gateway Server</h2>
+                                <p className="text-xs text-monaGold-600 dark:text-monaGold-400 font-semibold">Direct Telecom Provider API • Active</p>
+                            </div>
+                        </div>
+
+                        {status && (
+                            <div className="p-3 bg-monaGold-500/10 border border-monaGold-500/30 rounded-lg text-xs font-semibold text-monaGold-600 dark:text-monaGold-400">
+                                {status}
+                            </div>
+                        )}
+
+                        <form onSubmit={handleRecharge} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Select Network Carrier</label>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {['MTN', 'Airtel', 'Glo', '9mobile'].map(net => (
+                                        <button
+                                            type="button"
+                                            key={net}
+                                            onClick={() => setNetwork(net)}
+                                            className={`p-2.5 rounded-lg border text-xs font-bold transition active:scale-95 ${network === net ? 'bg-monaGold-500 text-slate-950 border-monaGold-500' : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                                        >
+                                            {net}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Phone Number</label>
+                                <input
+                                    type="tel"
+                                    value={phone}
+                                    onChange={(e) => setPhone(e.target.value)}
+                                    required
+                                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-3 text-sm focus:outline-none focus:border-monaGold-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Recharge Amount (₦)</label>
+                                <input
+                                    type="number"
+                                    value={amount}
+                                    onChange={(e) => setAmount(e.target.value)}
+                                    placeholder="e.g. 2000"
+                                    required
+                                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-3 text-sm focus:outline-none focus:border-monaGold-500"
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="w-full bg-gradient-to-r from-monaGold-500 to-monaGold-600 hover:brightness-110 text-slate-950 font-bold py-3 rounded-lg transition active:scale-98 shadow-md"
+                            >
+                                Process Airtime via Server
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const DashboardView = ({ currentUser, showBalance, toggleBalanceVisibility, setActiveTab, transactions }) => (
+            <div className="space-y-6">
+                <div className="flex justify-between items-end">
+                    <div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Welcome back,</p>
+                        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{currentUser.name} 👋</h2>
+                    </div>
+                    <span className="text-xs px-2.5 py-1 rounded-full bg-monaGold-500/20 text-monaGold-600 dark:text-monaGold-400 border border-monaGold-500/30 font-semibold">
+                        👑 MONA {currentUser.tier}
+                    </span>
+                </div>
+
+                {/* Balance Wallet Card */}
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-black p-6 text-white shadow-xl border border-slate-700/50">
+                    <div className="absolute top-0 right-0 p-8 opacity-10 font-black text-9xl select-none">M</div>
+                    <div className="relative z-10 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs text-slate-400 tracking-wider font-semibold uppercase">Available Balance</span>
+                            <button onClick={toggleBalanceVisibility} className="text-xs bg-slate-800/80 hover:bg-slate-700 px-3 py-1 rounded-full text-slate-300 transition active:scale-95">
+                                {showBalance ? '👁️ Hide' : '🙈 Show'}
+                            </button>
+                        </div>
+                        <div className="text-3xl md:text-4xl font-extrabold text-monaGold-400 tracking-tight">
+                            {showBalance ? `₦${currentUser.balance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}` : '••••••••••••'}
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800">
+                            <span>Acc No: <strong className="text-white">{currentUser.accountNumber}</strong></span>
+                            <span>MONAPAY Banking Wallet</span>
+                        </div>
+                    </div>
+                </div>
+
+                <QuickActionsGrid setActiveTab={setActiveTab} />
+
+                {/* Recent Activity List */}
+                <div className="bg-white dark:bg-monaDark-card rounded-2xl border border-slate-200 dark:border-monaDark-border p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h3 className="font-bold text-slate-900 dark:text-white">Recent Transactions</h3>
+                        <button onClick={() => setActiveTab('transactions')} className="text-xs text-monaGold-600 dark:text-monaGold-400 hover:underline font-semibold">View All</button>
+                    </div>
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {transactions.slice(0, 4).map(tx => (
+                            <div key={tx.id} className="py-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 px-2 rounded-lg transition">
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold ${tx.type === 'Deposit' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
+                                        {tx.type === 'Deposit' ? '↓' : '↑'}
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{tx.recipient}</p>
+                                        <p className="text-[10px] text-slate-500">{tx.date} • {tx.time}</p>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <p className={`text-sm font-bold ${tx.type === 'Deposit' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
+                                        {tx.type === 'Deposit' ? '+' : '-'}₦{tx.amount.toLocaleString()}
+                                    </p>
+                                    <span className="text-[9px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-500">{tx.status}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const SavingsView = ({ currentUser }) => (
+            <div className="space-y-6">
+                <div className="bg-white dark:bg-monaDark-card border border-slate-200 dark:border-monaDark-border rounded-2xl p-6 space-y-4">
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">MONA Save Vault</h2>
+                    <p className="text-xs text-slate-500">Automated yield account earning up to 15% per annum.</p>
+                    <div className="p-4 bg-monaGold-500/10 border border-monaGold-500/30 rounded-xl flex justify-between items-center">
+                        <div>
+                            <span className="text-xs text-slate-500">Total Savings</span>
+                            <p className="text-2xl font-bold text-monaGold-600 dark:text-monaGold-400">₦1,170,000.00</p>
+                        </div>
+                        <button className="bg-monaGold-500 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg active:scale-95 transition">
+                            + Deposit Funds
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // ==========================================
+        // MAIN APP CONTAINER
+        // ==========================================
+        function App() {
+            const [showLanding, setShowLanding] = useState(true);
+            const [darkMode, setDarkMode] = useState(() => localStorage.getItem('mona_theme') === 'dark');
+            const [accounts, setAccounts] = useState(INITIAL_ACCOUNTS);
+            const [currentAccountId, setCurrentAccountId] = useState('1');
+            const currentUser = useMemo(() => accounts.find(a => a.id === currentAccountId) || accounts[0], [accounts, currentAccountId]);
+            const [transactions] = useState(INITIAL_TRANSACTIONS);
+            const [showBalance, setShowBalance] = useState(true);
+            const [activeTab, setActiveTab] = useState('dashboard');
+
+            useEffect(() => {
+                if (darkMode) {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('mona_theme', 'dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('mona_theme', 'light');
+                }
+            }, [darkMode]);
+
+            if (showLanding) {
+                return <LandingPage onEnterApp={() => setShowLanding(false)} />;
+            }
+
+            return (
+                <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 dark:bg-monaDark-bg text-slate-900 dark:text-slate-100">
+                    <Sidebar
+                        activeTab={activeTab}
+                        setActiveTab={setActiveTab}
+                        darkMode={darkMode}
+                        setDarkMode={setDarkMode}
+                        onLogout={() => setShowLanding(true)}
+                        onHomeClick={() => setShowLanding(true)}
+                    />
+
+                    <main className="flex-1 p-4 md:p-8 max-w-5xl mx-auto pb-20 md:pb-8 w-full">
+                        <MobileHeader
+                            darkMode={darkMode}
+                            setDarkMode={setDarkMode}
+                            currentUser={currentUser}
+                            setActiveTab={setActiveTab}
+                            onHomeClick={() => setShowLanding(true)}
+                        />
+
+                        <div className="mt-4">
+                            {activeTab === 'dashboard' && (
+                                <DashboardView
+                                    currentUser={currentUser}
+                                    showBalance={showBalance}
+                                    toggleBalanceVisibility={() => setShowBalance(!showBalance)}
+                                    setActiveTab={setActiveTab}
+                                    transactions={transactions}
+                                />
+                            )}
+
+                            {activeTab === 'airtime' && <AirtimeServerView currentUser={currentUser} />}
+                            {activeTab === 'savings' && <SavingsView currentUser={currentUser} />}
+
+                            {activeTab === 'transactions' && (
+                                <div className="bg-white dark:bg-monaDark-card p-6 rounded-2xl border border-slate-200 dark:border-monaDark-border">
+                                    <h2 className="text-xl font-bold mb-4">Transaction History</h2>
+                                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {transactions.map(tx => (
+                                            <div key={tx.id} className="py-3 flex justify-between items-center">
+                                                <div>
+                                                    <p className="font-semibold text-sm">{tx.recipient}</p>
+                                                    <p className="text-xs text-slate-500">{tx.date} • {tx.type}</p>
+                                                </div>
+                                                <span className="font-bold text-sm">₦{tx.amount.toLocaleString()}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'profile' && (
+                                <div className="bg-white dark:bg-monaDark-card p-6 rounded-2xl border border-slate-200 dark:border-monaDark-border space-y-4">
+                                    <h2 className="text-xl font-bold">Account Profile</h2>
+                                    <div className="text-sm space-y-2">
+                                        <p><strong>Name:</strong> {currentUser.name}</p>
+                                        <p><strong>Email:</strong> {currentUser.email}</p>
+                                        <p><strong>Phone:</strong> {currentUser.phone}</p>
+                                        <p><strong>Account Number:</strong> {currentUser.accountNumber}</p>
+                                    </div>
+                                    <button onClick={() => setShowLanding(true)} className="bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-bold active:scale-95 transition">
+                                        Exit to Welcome Screen
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </main>
+
+                    <MobileBottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
